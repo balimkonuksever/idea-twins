@@ -2,6 +2,8 @@
 
 **Who in this room is building the same thing as you?**
 
+**Live: https://idea-twins.vercel.app**
+
 Type your first name and one line about what you're building tonight. Idea Twins matches it by meaning against everyone else in the room and instantly shows your twin: the builder whose idea is closest to yours, with a match %, their line and where to find them ("red hoodie, back row"). Every entry appears live on everyone's screen, and twins change as new people join.
 
 Built solo in 90 minutes at Supabase Builder Day Seoul.
