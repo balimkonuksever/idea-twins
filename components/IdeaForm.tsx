@@ -14,19 +14,25 @@ export type SubmitResult = {
 type Props = {
   disabled?: boolean;
   onSubmitted: (result: SubmitResult) => void;
+  onSubmittingChange?: (submitting: boolean) => void;
 };
 
 const inputClass =
-  "mt-1.5 w-full rounded-xl border-2 border-ink/80 bg-cream/50 px-3.5 py-3 text-base outline-none transition placeholder:text-muted/70 focus:border-violet focus:bg-white focus:ring-4 focus:ring-violet/20";
+  "mt-2 block min-h-11 w-full rounded-md border border-line bg-paper px-3.5 py-2.5 text-base text-ink outline-none transition placeholder:text-muted/60 focus:border-navy focus:ring-2 focus:ring-navy/15";
 
-const labelClass = "text-sm font-bold uppercase tracking-wide";
+const labelClass = "text-sm font-semibold text-ink";
 
-export default function IdeaForm({ disabled, onSubmitted }: Props) {
+export default function IdeaForm({ disabled, onSubmitted, onSubmittingChange }: Props) {
   const [name, setName] = useState("");
   const [line, setLine] = useState("");
   const [hint, setHint] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function setBusy(busy: boolean) {
+    setSubmitting(busy);
+    onSubmittingChange?.(busy);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,13 +42,13 @@ export default function IdeaForm({ disabled, onSubmitted }: Props) {
       return;
     }
 
-    setSubmitting(true);
+    setBusy(true);
     setError(null);
     const { data, error: invokeError } =
       await supabase.functions.invoke<SubmitResult>("submit-idea", {
         body: { name, line, hint },
       });
-    setSubmitting(false);
+    setBusy(false);
 
     if (invokeError || !data) {
       let message = "Something went wrong. Please try again.";
@@ -63,11 +69,15 @@ export default function IdeaForm({ disabled, onSubmitted }: Props) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-3xl border-2 border-ink bg-white p-5 shadow-[6px_6px_0_var(--color-ink)] sm:p-7"
-    >
-      <label className="block">
+    <form onSubmit={handleSubmit}>
+      <h2 className="font-display text-4xl leading-tight text-ink">
+        What&apos;s your idea?
+      </h2>
+      <p className="mt-2 text-sm text-muted">
+        Three little details. One unexpected connection.
+      </p>
+
+      <label className="mt-8 block">
         <span className={labelClass}>Your first name</span>
         <input
           value={name}
@@ -75,7 +85,7 @@ export default function IdeaForm({ disabled, onSubmitted }: Props) {
           required
           maxLength={40}
           autoComplete="given-name"
-          placeholder="Jisoo"
+          placeholder="e.g. Jisoo"
           className={inputClass}
         />
       </label>
@@ -89,36 +99,29 @@ export default function IdeaForm({ disabled, onSubmitted }: Props) {
           minLength={5}
           maxLength={160}
           rows={3}
-          placeholder="What it does and who it's for, e.g. a habit tracker that pairs students with an accountability buddy"
-          className={`${inputClass} resize-none leading-snug`}
+          placeholder="What does it do, and who is it for?"
+          className={`${inputClass} resize-none leading-relaxed`}
         />
-        <span className="mt-1 flex justify-between text-sm text-muted">
-          <span>English works best.</span>
-          <span>{line.length}/160</span>
+        <span className="mt-1.5 block text-right text-xs text-muted">
+          {line.length}/160
         </span>
       </label>
 
-      <label className="mt-4 block">
+      <label className="mt-2 block">
         <span className={labelClass}>
-          Find me{" "}
-          <span className="font-medium normal-case tracking-normal text-muted">
-            (optional)
-          </span>
+          Find me <span className="font-normal text-muted">(optional)</span>
         </span>
         <input
           value={hint}
           onChange={(e) => setHint(e.target.value)}
           maxLength={60}
-          placeholder="red hoodie, back row"
+          placeholder="Red hoodie, back row"
           className={inputClass}
         />
       </label>
 
       {error && (
-        <p
-          role="alert"
-          className="mt-4 rounded-xl bg-pink/10 px-3 py-2 text-sm font-semibold text-berry"
-        >
+        <p role="alert" className="mt-4 text-sm font-medium text-tomato-ink">
           {error}
         </p>
       )}
@@ -126,10 +129,19 @@ export default function IdeaForm({ disabled, onSubmitted }: Props) {
       <button
         type="submit"
         disabled={disabled || submitting}
-        className="mt-6 w-full rounded-2xl border-2 border-ink bg-pink px-5 py-4 font-display text-xl font-extrabold text-white shadow-[4px_4px_0_var(--color-ink)] transition hover:-translate-y-0.5 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--color-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-7 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-tomato px-5 text-base font-semibold text-white transition hover:bg-tomato-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {submitting ? "Finding your twin…" : "Find my twin 👯"}
+        {submitting ? (
+          "Striking a match…"
+        ) : (
+          <>
+            Find my twin <span aria-hidden>→</span>
+          </>
+        )}
       </button>
+      <p className="mt-3 text-xs text-muted">
+        English works best. No account needed.
+      </p>
     </form>
   );
 }
