@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import IdeaForm, { type SubmitResult } from "./IdeaForm";
 import ResultCard from "./ResultCard";
 import Wall from "./Wall";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import type { Idea } from "@/lib/types";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { useIdeas } from "@/lib/useIdeas";
 
 const MY_ID_KEY = "idea-twins:my-idea-id";
 
@@ -32,87 +32,13 @@ function subscribeToStorage(onChange: () => void) {
   return () => window.removeEventListener("storage", onChange);
 }
 
-function newestFirst(a: Idea, b: Idea) {
-  return b.created_at.localeCompare(a.created_at);
-}
-
 export default function IdeaTwinsApp() {
-  const [ideas, setIdeas] = useState<Idea[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [live, setLive] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const { ideas, loaded, live, loadError, upsert } = useIdeas();
   const [formOpen, setFormOpen] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
 
   const storedId = useSyncExternalStore(subscribeToStorage, readMyId, () => null);
   const myId = submittedId ?? storedId;
-
-  const upsert = useCallback((rows: Idea[]) => {
-    setIdeas((current) => {
-      const byId = new Map(current.map((idea) => [idea.id, idea]));
-      for (const row of rows) byId.set(row.id, row);
-      return [...byId.values()].sort(newestFirst);
-    });
-  }, []);
-
-  const remove = useCallback((id: string) => {
-    setIdeas((current) => current.filter((idea) => idea.id !== id));
-  }, []);
-
-  useEffect(() => {
-    const supabase = getSupabase();
-    if (!supabase) return;
-    let cancelled = false;
-
-    async function load() {
-      const { data, error } = await supabase!
-        .from("ideas")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(1000);
-      if (cancelled) return;
-      setLoadError(Boolean(error));
-      if (!error) setIdeas((data ?? []) as Idea[]);
-      setLoaded(true);
-    }
-
-    // Realtime keeps every screen in sync: new ideas (INSERT) and twin changes (UPDATE).
-    const channel = supabase
-      .channel("ideas-wall")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "ideas" },
-        (payload) => upsert([payload.new as Idea]),
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "ideas" },
-        (payload) => upsert([payload.new as Idea]),
-      )
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "ideas" },
-        (payload) => remove((payload.old as { id: string }).id),
-      )
-      .subscribe((status) => {
-        if (cancelled) return;
-        setLive(status === "SUBSCRIBED");
-        // (Re)load on every (re)connect so nothing missed while offline is lost.
-        if (status === "SUBSCRIBED") void load();
-      });
-
-    // Phones drop sockets when locked; refresh when the page is visible again.
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", onVisible);
-      void supabase.removeChannel(channel);
-    };
-  }, [upsert, remove]);
 
   function handleSubmitted(result: SubmitResult) {
     saveMyId(result.idea.id);
