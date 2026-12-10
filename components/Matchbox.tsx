@@ -11,7 +11,7 @@ const CORNERS: [number, number][] = [
 export default function Matchbox({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 520 400"
+      viewBox="8 40 504 336"
       className={className}
       role="img"
       aria-label="A vintage matchbox labelled The Perfect Match"
