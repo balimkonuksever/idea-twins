@@ -2,30 +2,33 @@
 
 /* Fonts come from next/font in app/layout.tsx; Korean names fall back to system fonts. */
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system,
     "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  --font-display: var(--font-bricolage), var(--font-geist-sans), ui-sans-serif,
-    system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia,
+    "Apple SD Gothic Neo", "Noto Serif KR", serif;
 }
 
-/* Idea Twins palette: you = pink, your twin = violet, highlights = lime. */
+/* Vintage matchbox palette. */
 @theme {
-  --color-cream: #fff8ee;
-  --color-ink: #1a1523;
-  --color-muted: #5e5868;
-  --color-pink: #ff4f8b;
-  --color-violet: #5b5bff;
-  --color-lime: #c9f25b;
-  /* darker shades for small text on light tints */
-  --color-berry: #c2185b;
-  --color-grape: #3e3bd6;
+  --color-cream: #fff4dc; /* page background */
+  --color-paper: #fffaef; /* inputs and cards */
+  --color-navy: #273d65; /* primary */
+  --color-ink: #1f2a40; /* body text */
+  --color-tomato: #cf4b30; /* accent */
+  --color-tomato-ink: #b23f26; /* small accent text on cream */
+  --color-honey: #e6a03e; /* gold */
+  --color-honey-ink: #8f6118; /* small gold text on cream */
+  --color-kraft: #c7ab80;
+  --color-line: #ddcdb0; /* subtle borders */
+  --color-muted: #776c5d; /* secondary text */
+  --color-live: #5c8a5a; /* live indicator */
 
-  --animate-pop-in: pop-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-fade-in: fade-in 0.4s ease-out both;
 
-  @keyframes pop-in {
+  @keyframes fade-in {
     from {
       opacity: 0;
-      transform: translateY(-6px) scale(0.98);
+      transform: translateY(4px);
     }
     to {
       opacity: 1;
