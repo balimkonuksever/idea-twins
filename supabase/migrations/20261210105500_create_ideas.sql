@@ -36,6 +36,9 @@ create policy "Anyone can read ideas"
   to anon, authenticated
   using (true);
 
+-- Explicit grants, so this works even where new tables aren't auto-exposed.
+grant select on public.ideas to anon, authenticated;
+grant all on public.ideas, public.idea_embeddings to service_role;
 revoke insert, update, delete, truncate on public.ideas from anon, authenticated;
 revoke all on public.idea_embeddings from anon, authenticated;
 -- idea_embeddings deliberately has no policies at all.
