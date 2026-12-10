@@ -37,6 +37,9 @@
   }
 }
 
+/* Short screens (720p projectors, small laptops): big-screen mode tightens up. */
+@custom-variant short (@media (max-height: 820px));
+
 body {
   background: var(--color-cream);
   color: var(--color-ink);
