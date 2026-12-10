@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import BigScreen from "./BigScreen";
+import Hero from "./Hero";
 import IdeaForm, { type SubmitResult } from "./IdeaForm";
 import ResultCard from "./ResultCard";
 import Wall from "./Wall";
@@ -32,6 +34,12 @@ function subscribeToStorage(onChange: () => void) {
   return () => window.removeEventListener("storage", onChange);
 }
 
+// ?screen=1 and the site origin are read once on the client (the static HTML is the normal page).
+const subscribeToNothing = () => () => {};
+const readScreenMode = () =>
+  new URLSearchParams(window.location.search).get("screen") === "1";
+const readOrigin = () => window.location.origin;
+
 export default function IdeaTwinsApp() {
   const { ideas, loaded, live, loadError, upsert } = useIdeas();
   const [formOpen, setFormOpen] = useState(false);
@@ -39,6 +47,12 @@ export default function IdeaTwinsApp() {
 
   const storedId = useSyncExternalStore(subscribeToStorage, readMyId, () => null);
   const myId = submittedId ?? storedId;
+  const screenMode = useSyncExternalStore(subscribeToNothing, readScreenMode, () => false);
+  const origin = useSyncExternalStore(subscribeToNothing, readOrigin, () => "");
+
+  if (screenMode) {
+    return <BigScreen ideas={ideas} live={live} siteUrl={origin} />;
+  }
 
   function handleSubmitted(result: SubmitResult) {
     saveMyId(result.idea.id);
@@ -55,7 +69,8 @@ export default function IdeaTwinsApp() {
   const showForm = formOpen || (!myIdea && !waitingForMyIdea);
 
   return (
-    <>
+    <main className="mx-auto w-full max-w-2xl px-5 pb-16 pt-10 sm:pt-16">
+      <Hero />
       <div className="mt-10">
         {!isSupabaseConfigured && (
           <p className="mb-4 rounded-2xl border-2 border-dashed border-ink/30 bg-white p-4 text-center font-semibold text-muted">
@@ -95,6 +110,17 @@ export default function IdeaTwinsApp() {
         myTwinId={myTwin?.id ?? null}
         live={live}
       />
-    </>
+
+      <footer className="mt-16 text-center text-sm text-muted">
+        Matched by meaning with gte-small embeddings in a Supabase Edge
+        Function · pgvector · Realtime
+        <br />
+        Built at Supabase Builder Day Seoul ·{" "}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose: screen mode is read once on load */}
+        <a href="/?screen=1" className="font-semibold text-grape underline underline-offset-2">
+          Big-screen mode
+        </a>
+      </footer>
+    </main>
   );
 }
