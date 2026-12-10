@@ -44,6 +44,10 @@ export function useIdeas() {
       setLoaded(true);
     }
 
+    // Load right away; don't wait for the Realtime socket (venue Wi-Fi may block it).
+    void load();
+    let subscribed = false;
+
     // Realtime keeps every screen in sync: new ideas (INSERT) and twin changes (UPDATE).
     const channel = supabase
       .channel("ideas-wall")
@@ -64,10 +68,16 @@ export function useIdeas() {
       )
       .subscribe((status) => {
         if (cancelled) return;
-        setLive(status === "SUBSCRIBED");
+        subscribed = status === "SUBSCRIBED";
+        setLive(subscribed);
         // (Re)load on every (re)connect so nothing missed while offline is lost.
-        if (status === "SUBSCRIBED") void load();
+        if (subscribed) void load();
       });
+
+    // Without a live socket, fall back to a light refresh every 15 seconds.
+    const poll = window.setInterval(() => {
+      if (!subscribed && document.visibilityState === "visible") void load();
+    }, 15_000);
 
     // Phones drop sockets when locked; refresh when the page is visible again.
     const onVisible = () => {
@@ -77,6 +87,7 @@ export function useIdeas() {
 
     return () => {
       cancelled = true;
+      window.clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisible);
       void supabase.removeChannel(channel);
     };
